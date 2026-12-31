@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UFOBOT Dashboard - لوحة التحكم والرقابة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+
+<body>
+  <div class="app-container">
+    <!-- Top Navigation Header -->
+    <header class="top-nav">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="rgba(16, 185, 129, 0.2)" stroke="#10b981" />
+            <path d="M9 12l2 2 4-4" stroke="#34d399" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>UFOBOT <span>PRO</span></h1>
+          <p>لوحة التحكم والإشراف المباشر</p>
+        </div>
+      </div>
+
+      <!-- Guild Selector / Active Guild -->
+      <div class="guild-pill" id="guildPill">
+        <img id="guildIcon" src="" alt="Server Icon" class="guild-avatar" style="display:none;" />
+        <div class="guild-info">
+          <span class="guild-label">السيرفر النشط</span>
+          <span class="guild-name" id="guildName">جاري الاتصال...</span>
+        </div>
+      </div>
+
+      <!-- Status Bar -->
+      <div class="nav-status">
+        <div class="admin-user-pill" id="adminUserPill" style="display:none;">
+          <img id="adminAvatar" src="" alt="Admin" />
+          <span id="adminUsername">--</span>
+          <a href="/auth/logout" class="logout-link" title="تسجيل الخروج">خروج</a>
+        </div>
+        <div class="status-badge" id="botStatusBadge">
+          <span class="status-dot"></span>
+          <span id="botStatusText">جاري الفحص...</span>
+        </div>
+        <div class="ping-badge" id="pingBadge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M2 20h20M5 20v-4a7 7 0 0 1 14 0v4M8 20v-2a4 4 0 0 1 8 0v2" />
+          </svg>
+          <span id="pingValue">-- ms</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Switcher Navigation -->
+    <nav class="page-nav" id="pageNav">
+      <button type="button" class="page-nav-btn active" data-page="dashboard">
+        <span>🛡️ لوحة الإدارة والسجلات</span>
+      </button>
+      <button type="button" class="page-nav-btn" data-page="chat">
+        <span>💬 شات البوت (الخاص والسيرفر)</span>
+      </button>
+    </nav>
+
+    <div id="dashboardPage">
+      <!-- Stat Counter Cards -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon emerald">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+          </div>
+          <div class="stat-content">
+            <span class="stat-label">إجمالي الأعضاء</span>
+            <h2 class="stat-number" id="statTotalMembers">--</h2>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon amber">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+          </div>
+          <div class="stat-content">
+            <span class="stat-label">المعزولون حالياً (Timeout)</span>
+            <h2 class="stat-number" id="statTimedOut">0</h2>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon teal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="2" width="20" height="8" rx="2" ry="2" />
+              <rect x="2" y="14" width="20" height="8" rx="2" ry="2" />
+              <line x1="6" y1="6" x2="6.01" y2="6" />
+              <line x1="6" y1="18" x2="6.01" y2="18" />
+            </svg>
+          </div>
+          <div class="stat-content">
+            <span class="stat-label">قنوات السجلات</span>
+            <h2 class="stat-number" id="statLogChannels">3 مفعلة</h2>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon mint">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M8 12l3 3 5-5" />
+            </svg>
+          </div>
+          <div class="stat-content">
+            <span class="stat-label">حالة البوت</span>
+            <h2 class="stat-number text-emerald" id="statBotTag">الفلاح الصناعي</h2>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Workspace Layout -->
+      <main class="dashboard-body">
+        <!-- Left Column: Moderation & Timeout Hub -->
+        <section class="mod-hub">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="panel-icon">⚡</span>
+              <h2>لوحة تطبيق العقوبات (Timeout Panel)</h2>
+            </div>
+            <span class="badge-tag">بدون أوامر في الشات</span>
+          </div>
+
+          <!-- Member Search and Selector -->
+          <div class="card mod-card">
+            <label class="section-label">
+              <span>١. اختيار العضو المستهدف</span>
+              <span class="label-sub">ابحث بالاسم أو الآيدي (User ID)</span>
+            </label>
+            <div class="search-box-wrapper">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input type="text" id="memberSearchInput" placeholder="اكتب اسم العضو أو @منشن أو الرقم التعريفي..."
+                autocomplete="off" />
+              <button class="clear-search-btn" id="clearSearchBtn" style="display:none;">✕</button>
+            </div>
+
+            <!-- Dropdown search results / Full members list -->
+            <div class="member-search-results" id="searchResults"
+              style="display:block; max-height: 220px; overflow-y: auto;"></div>
+
+            <!-- Selected Member Card -->
+            <div class="selected-member-card" id="selectedMemberCard" style="display:none;">
+              <div class="sm-avatar-wrapper">
+                <img id="smAvatar" src="" alt="Avatar" />
+                <span class="sm-status-indicator" id="smStatusInd"></span>
+              </div>
+              <div class="sm-details">
+                <div class="sm-header">
+                  <span class="sm-name" id="smName">--</span>
+                  <span class="sm-tag" id="smTag">--</span>
+                </div>
+                <div class="sm-id">ID: <code id="smId">--</code></div>
+                <div class="sm-status-chip" id="smStatusChip">
+                  <span class="dot"></span>
+                  <span id="smStatusText">عضو نشط (بدون عقوبة)</span>
+                </div>
+              </div>
+              <button class="unselect-btn" id="unselectMemberBtn" title="إلغاء التحديد">✕</button>
+            </div>
+          </div>
+
+          <!-- Duration Selection -->
+          <div class="card mod-card">
+            <label class="section-label">
+              <span>٢. مدة العقوبة (Duration)</span>
+              <span class="label-sub">اختر مدة سريعة أو حدد مدة مخصصة</span>
+            </label>
+
+            <!-- Quick Duration Pills -->
+            <div class="duration-chips" id="durationChips">
+              <button type="button" class="duration-chip active" data-ms="60000">
+                <span class="chip-time">1 دقيقة</span>
+                <span class="chip-en">1 min</span>
+              </button>
+              <button type="button" class="duration-chip" data-ms="300000">
+                <span class="chip-time">5 دقائق</span>
+                <span class="chip-en">5 mins</span>
+              </button>
+              <button type="button" class="duration-chip" data-ms="600000">
+                <span class="chip-time">10 دقائق</span>
+                <span class="chip-en">10 mins</span>
+              </button>
+              <button type="button" class="duration-chip" data-ms="3600000">
+                <span class="chip-time">1 ساعة</span>
+                <span class="chip-en">1 hour</span>
+              </button>
+              <button type="button" class="duration-chip" data-ms="86400000">
+                <span class="chip-time">1 يوم</span>
+                <span class="chip-en">1 day</span>
+              </button>
+              <button type="button" class="duration-chip" data-ms="604800000">
+                <span class="chip-time">1 أسبوع</span>
+                <span class="chip-en">1 week</span>
+              </button>
+            </div>
+
+            <!-- Custom duration toggle -->
+            <div class="custom-duration-row">
+              <label class="custom-toggle">
+                <input type="checkbox" id="customDurationCheck" />
+                <span>تحديد مدة مخصصة يدوياً</span>
+              </label>
+              <div class="custom-inputs" id="customInputs" style="display:none;">
+                <input type="number" id="customDurationValue" min="1" max="40320" value="15" />
+                <select id="customDurationUnit">
+                  <option value="m">دقيقة (Minutes)</option>
+                  <option value="h">ساعة (Hours)</option>
+                  <option value="d">يوم (Days)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Reason Selection -->
+          <div class="card mod-card">
+            <label class="section-label">
+              <span>٣. سبب العقوبة (Reason)</span>
+              <span class="label-sub">يتم حفظ السبب في سجلات السيرفر والديسكورد</span>
+            </label>
+
+            <!-- Quick reason presets -->
+            <div class="reason-presets">
+              <button type="button" class="preset-pill" data-reason="مخالفة قوانين السيرفر العامة">📜 مخالفة
+                القوانين</button>
+              <button type="button" class="preset-pill" data-reason="إهانة وسب وقذف الأعضاء">🚫 سب وقذف / إهانة</button>
+              <button type="button" class="preset-pill" data-reason="سبام وتكرار الرسائل المزعجة">⚠️ سبام
+                وتكرار</button>
+              <button type="button" class="preset-pill" data-reason="نشر إعلانات وروابط غير مصرح بها">🔗 نشر إعلانات
+                وروابط</button>
+              <button type="button" class="preset-pill" data-reason="إزعاج وتشويش في الرومات الصوتية">🎙️ إزعاج
+                صوتي</button>
+            </div>
+
+            <div class="reason-input-wrapper">
+              <textarea id="reasonInput" rows="2" placeholder="اكتب سبب العقوبة بالتفصيل هنا..."></textarea>
+            </div>
+          </div>
+
+          <!-- Punishment Channel & Action Type -->
+          <div class="card mod-card">
+            <label class="section-label">
+              <span>٤. نوع العقوبة وقناة التنبيه</span>
+              <span class="label-sub">اختر القناة التي يُرسل لها إشعار العقوبة</span>
+            </label>
+            <div class="channel-action-grid">
+              <div class="field-group">
+                <label for="modActionSelect" class="mini-label">نوع الإجراء:</label>
+                <select id="modActionSelect" class="dash-select">
+                  <option value="timeout">⚡ كتم مؤقت (Timeout)</option>
+                  <option value="mute">🔇 كتم رول (Mute)</option>
+                  <option value="tempban">🔨 حظر مؤقت (Tempban)</option>
+                  <option value="kick">👢 طرد من السيرفر (Kick)</option>
+                  <option value="untimeout">✨ فك التايم أوت (Untimeout)</option>
+                  <option value="unmute">🔊 فك الميوت (Unmute)</option>
+                  <option value="unban">🔓 فك الحظر (Unban بالـ ID)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="punishmentChannelSelect" class="mini-label">القناة المرسل إليها التنبيه:</label>
+                <select id="punishmentChannelSelect" class="dash-select">
+                  <option value="">-- بدون إرسال تنبيه في الشات --</option>
+                </select>
+              </div>
+            </div>
+            <div id="unbanIdWrapper" style="display:none; margin-top: 10px;">
+              <input type="text" id="unbanUserIdInput" class="dash-input" placeholder="أدخل User ID لفك الحظر عنه..." />
+            </div>
+          </div>
+
+          <!-- Actions Bar -->
+          <div class="action-buttons-group">
+            <button type="button" class="btn-action btn-apply" id="applyTimeoutBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
+              <span>تنفيذ الإجراء الآن</span>
+            </button>
+
+            <button type="button" class="btn-action btn-untimeout" id="untimeoutBtn" style="display:none;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+              </svg>
+              <span>فك الـ Timeout فوراً</span>
+            </button>
+          </div>
+
+          <!-- Active Timeouts List Panel -->
+          <div class="active-timeouts-box card">
+            <div class="at-header">
+              <div class="at-title">
+                <span class="at-icon">⏳</span>
+                <h3>الأعضاء المعزولون حالياً بالسيرفر</h3>
+              </div>
+              <button class="refresh-mini-btn" id="refreshTimeoutsBtn" title="تحديث القائمة">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M23 4v6h-6M1 20v-6h6" />
+                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                </svg>
+              </button>
+            </div>
+            <div class="at-list" id="activeTimeoutsList">
+              <div class="empty-state">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M9 12l2 2 4-4" />
+                </svg>
+                <p>لا يوجد أي عضو معزول حالياً بالسيرفر.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Column: Live Audit & Activity Feed -->
+        <section class="live-feed-section">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="panel-icon pulse-dot"></span>
+              <h2>سجلات السيرفر المباشرة (Live Logs)</h2>
+            </div>
+            <div class="feed-controls">
+              <button class="feed-btn" id="pauseFeedBtn" title="إيقاف مؤقت للتدفق">
+                <span id="pauseFeedIcon">⏸</span>
+                <span id="pauseFeedText">مباشر</span>
+              </button>
+              <button class="feed-btn" id="clearFeedBtn" title="مسح السجلات من الشاشة">
+                🗑️ مسح
+              </button>
+            </div>
+          </div>
+
+          <!-- Filter Tabs -->
+          <div class="feed-tabs" id="feedTabs">
+            <button class="feed-tab active" data-filter="all">
+              <span>الكل</span>
+              <span class="tab-badge" id="badgeAll">0</span>
+            </button>
+            <button class="feed-tab" data-filter="MSG">
+              <span>الرسائل</span>
+              <span class="tab-badge" id="badgeMsg">0</span>
+            </button>
+            <button class="feed-tab" data-filter="MEMBER">
+              <span>الأعضاء</span>
+              <span class="tab-badge" id="badgeMember">0</span>
+            </button>
+            <button class="feed-tab" data-filter="VOICE">
+              <span>الصوتيات</span>
+              <span class="tab-badge" id="badgeVoice">0</span>
+            </button>
+            <button class="feed-tab" data-filter="MOD">
+              <span>العقوبات</span>
+              <span class="tab-badge" id="badgeMod">0</span>
+            </button>
+          </div>
+
+          <!-- Logs Container -->
+          <div class="logs-feed-container" id="logsFeed">
+            <div class="feed-empty-hint" id="feedEmptyHint">
+              <div class="spinner-pulse"></div>
+              <p>في انتظار الأحداث المباشرة من السيرفر...</p>
+              <span class="hint-sub">أي حذف أو تعديل للرسائل أو تحركات صوتية أو عقوبات ستظهر هنا فوراً.</span>
+            </div>
+          </div>
+
+          <!-- Server Channels & Log Configuration Card -->
+          <div class="card mod-card" style="margin-top: 16px;">
+            <div class="panel-header" style="margin-bottom: 12px;">
+              <div class="panel-title">
+                <span class="panel-icon">⚙️</span>
+                <h2>إعدادات قنوات السيرفر والسجلات (<span id="channelsCountBadge">0</span> قناة)</h2>
+              </div>
+            </div>
+            <div class="channel-config-grid">
+              <div class="field-group">
+                <label for="cfgMsgChannel" class="mini-label">💬 قناة سجل الرسائل:</label>
+                <select id="cfgMsgChannel" class="dash-select"></select>
+              </div>
+              <div class="field-group">
+                <label for="cfgMemberChannel" class="mini-label">👥 قناة سجل الأعضاء:</label>
+                <select id="cfgMemberChannel" class="dash-select"></select>
+              </div>
+              <div class="field-group">
+                <label for="cfgVoiceChannel" class="mini-label">🔊 قناة سجل الصوتيات:</label>
+                <select id="cfgVoiceChannel" class="dash-select"></select>
+              </div>
+            </div>
+            <button type="button" class="btn-action btn-apply" id="saveChannelConfigBtn"
+              style="margin-top: 12px; width: 100%;">
+              <span>💾 حفظ إعدادات القنوات</span>
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Dedicated Full-Page Chat (Bot DMs + Server Channels) -->
+    <section id="chatPage" class="chat-page" style="display:none;">
+      <div class="chat-page-shell">
+        <aside class="chat-sidebar">
+          <div class="chat-sidebar-tabs">
+            <button type="button" class="chat-mode-tab active" data-mode="dms">👤 الخاص (DMs)</button>
+            <button type="button" class="chat-mode-tab" data-mode="channels">#️⃣ قنوات السيرفر</button>
+          </div>
+
+          <div id="chatDmSidebar">
+            <div class="chat-new-dm">
+              <input type="text" id="dmTargetIdInput" class="dash-input" placeholder="اكتب User ID لمراسلته..." />
+            </div>
+            <div class="dm-users-list" id="dmUsersList">
+              <div class="dm-empty">لا توجد رسائل خاصة بعد</div>
+            </div>
+          </div>
+
+          <div id="chatChannelSidebar" style="display:none;">
+            <div class="dm-users-list" id="chatChannelsList">
+              <div class="dm-empty">جاري تحميل القنوات...</div>
+            </div>
+          </div>
+        </aside>
+
+        <div class="chat-main">
+          <div class="chat-main-header">
+            <div class="chat-main-title" id="chatMainTitle">اختر محادثة خاصة أو قناة في السيرفر</div>
+            <div class="chat-main-actions">
+              <button type="button" class="refresh-mini-btn" id="refreshChatBtn" title="تحديث">🔄</button>
+              <button type="button" class="feed-btn" id="backToDashboardBtn">🛡️ رجوع للوحة الإدارة</button>
+            </div>
+          </div>
+
+          <div class="chat-messages-area" id="chatMessagesArea">
+            <div class="dm-empty">اختر شخصاً من الخاص أو قناة من السيرفر لبدء المحادثة</div>
+          </div>
+
+          <!-- Reply Preview Bar -->
+          <div class="chat-reply-banner" id="replyPreviewBar" style="display:none;">
+            <span id="replyPreviewText">↩️ جاري الرد على...</span>
+            <button type="button" class="clear-mini-btn" id="cancelReplyBtn">✕</button>
+          </div>
+
+          <!-- Attachment Preview Bar -->
+          <div class="chat-attachment-banner" id="attachmentPreviewBar" style="display:none;">
+            <img id="attachmentPreviewImg" src="" alt="Preview" style="display:none;" />
+            <span id="attachmentPreviewName"></span>
+            <button type="button" class="clear-mini-btn" id="cancelAttachmentBtn">✕</button>
+          </div>
+
+          <!-- Discord-style GIF Picker Popover -->
+          <div class="gif-picker-popover" id="gifPickerPopover" style="display:none;">
+            <div class="gif-picker-header">
+              <div class="gif-tabs-bar" id="gifTabsBar">
+                <button type="button" class="gif-tab-btn active" data-giftab="categories">📂 الفئات</button>
+                <button type="button" class="gif-tab-btn" data-giftab="trending">🔥 الرائج</button>
+                <button type="button" class="gif-tab-btn" data-giftab="favorites">⭐ المفضلة</button>
+              </div>
+              <button type="button" class="clear-mini-btn" id="closeGifPickerBtn">✕</button>
+            </div>
+            <div class="gif-search-row">
+              <input type="text" id="gifSearchInput" class="dash-input" placeholder="🔍 ابحث في Tenor عن أي GIF..." />
+            </div>
+            <div class="gif-grid" id="gifGrid"></div>
+          </div>
+
+          <div class="chat-compose-bar">
+            <input type="file" id="chatFileInput" accept="image/*,video/*,.gif" style="display:none;" />
+            <button type="button" class="feed-btn" id="attachFileBtn" title="رفع صورة أو ملف (أو Ctrl+V)">📷 صورة</button>
+            <button type="button" class="feed-btn" id="toggleGifBtn" title="إرسال GIF">🎞️ GIF</button>
+            <input type="text" id="chatComposeInput" class="dash-input" placeholder="اكتب رسالتك هنا (أو الصق صورة Ctrl+V)..." />
+            <button type="button" class="btn-action btn-apply" id="chatSendBtn" style="white-space: nowrap; padding: 10px 22px;">إرسال</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Discord OAuth2 Login Overlay -->
+  <div class="auth-overlay" id="authOverlay" style="display:none;">
+    <div class="auth-card">
+      <div class="auth-logo">🛡️</div>
+      <h2>لوحة تحكم UFOBOT</h2>
+      <p>الوصول مقصور على الإدارة وأصحاب الرتب العالية في السيرفر فقط.</p>
+      <div class="auth-setup-note" id="authSetupNote" style="display:none;">
+        ⚠️ لتفعيل تسجيل الدخول: أضف <code>DISCORD_CLIENT_SECRET</code> في ملف <code>.env</code> وأضف رابط الـ Redirect
+        التالي في Discord Developer Portal:
+        <br /><code id="authRedirectPreview"></code>
+      </div>
+      <a href="/auth/login" class="btn-action btn-apply auth-login-btn" id="discordLoginBtn">
+        <span>تسجيل الدخول بحساب ديسكورد</span>
+      </a>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+
+</html>
